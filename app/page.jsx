@@ -295,7 +295,7 @@ export default function Page() {
       <Header />
       <main>
         <Descent show={show} />
-        <Finder show={show} />
+        <Finder show={show} dialogOpen={!!selection} />
         <Departures today={today} show={show} />
         <Founders />
         <Crew />

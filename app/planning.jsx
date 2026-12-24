@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Gallery from "./Gallery";
 import Dropdown from "./Dropdown";
 import { markJourney } from "./metrics";
 import {
@@ -10,13 +11,40 @@ import {
   trips,
 } from "./adventures";
 
-export function Finder({ show }) {
+function FinderHeading() {
+  const heading = useRef(null);
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("arrived");
+        observer.disconnect();
+      },
+      { threshold: 0.16 },
+    );
+    observer.observe(heading.current);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <h2 ref={heading} className="finder-heading" aria-label="Where to next?">
+      <span aria-hidden="true">
+        {Array.from("Where to").map((letter, index) => (
+          <span key={index} style={{ "--order": index }}>
+            {letter}
+          </span>
+        ))}{" "}
+        <em>next?</em>
+      </span>
+    </h2>
+  );
+}
+
+export function Finder({ show, dialogOpen }) {
   const [category, setCategory] = useState("All");
   const [duration, setDuration] = useState("");
   const [level, setLevel] = useState("");
-  const [preview, setPreview] = useState(trips[2]);
   const results = matchTrips(category, duration, level);
-  const current = results.includes(preview) ? preview : results[0];
   const filtered = category !== "All" || !!duration || !!level;
   useEffect(() => {
     if (filtered)
@@ -32,14 +60,11 @@ export function Finder({ show }) {
     setCategory("All");
     setDuration("");
     setLevel("");
-    setPreview(trips[2]);
   }
   return (
     <section className="chapter" id="trips" tabIndex={-1}>
       <div className="spread">
-        <h2>
-          Where to <em>next?</em>
-        </h2>
+        <FinderHeading />
         <div className="filters" role="group" aria-label="Trip type">
           {["All", "Land", "Sea", "Weekend"].map((s) => (
             <button
@@ -81,55 +106,13 @@ export function Finder({ show }) {
           {filtered && <button onClick={reset}>Clear filters</button>}
         </div>
       </div>
-      {current ? (
-        <div className="finder">
-          <button
-            className="preview"
-            aria-label={"View " + current.name}
-            onClick={() => show(current)}
-          >
-            {trips.map((t) => (
-              <img
-                key={t.id}
-                src={image(t.id)}
-                alt=""
-                data-active={t === current}
-                loading="lazy"
-              />
-            ))}
-            <span className="legend">
-              <small>
-                {current.area} &nbsp; / &nbsp; {current.days}
-              </small>
-              {current.name}
-              <span>View trip ↗</span>
-            </span>
-          </button>
-          <div>
-            {results.map((t) => (
-              <button
-                key={t.id}
-                className={"row" + (t === current ? " selected" : "")}
-                aria-haspopup="dialog"
-                onMouseEnter={() => setPreview(t)}
-                onFocus={() => setPreview(t)}
-                onClick={() => show(t)}
-              >
-                <img loading="lazy" alt="" src={image(t.id)} />
-                <span>
-                  {t.name}
-                  <small>
-                    {t.category} · {t.days} · Level {t.level}
-                  </small>
-                </span>
-                <span className="price">
-                  From <b>{t.price}</b>
-                </span>
-                <span aria-hidden="true">↗</span>
-              </button>
-            ))}
-          </div>
-        </div>
+      {results.length > 0 ? (
+        <Gallery
+          key={category + duration + level}
+          results={results}
+          show={show}
+          dialogOpen={dialogOpen}
+        />
       ) : (
         <div className="empty">
           <h3>No trips match all three choices.</h3>
