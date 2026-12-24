@@ -1,23 +1,20 @@
 @font-face {
-  font-family: Fraunces;
-  src: url("/fonts/Fraunces_400Regular.ttf");
+  font-family: Nunito;
+  src: url("/fonts/Nunito-Variable.woff2") format("woff2");
+  font-weight: 600 700;
   font-display: swap;
 }
 @font-face {
-  font-family: Fraunces;
-  src: url("/fonts/Fraunces_400Regular_Italic.ttf");
+  font-family: Nunito;
+  src: url("/fonts/Nunito-SemiBoldItalic.woff2") format("woff2");
   font-style: italic;
+  font-weight: 600;
   font-display: swap;
 }
 @font-face {
-  font-family: DM;
-  src: url("/fonts/DMSans_400Regular.ttf");
-  font-display: swap;
-}
-@font-face {
-  font-family: DM;
-  src: url("/fonts/DMSans_700Bold.ttf");
-  font-weight: 700;
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/PlusJakartaSans-Variable.woff2") format("woff2");
+  font-weight: 400 700;
   font-display: swap;
 }
 @font-face {
@@ -36,7 +33,8 @@
   --line: #cabfae45;
   --gutter: clamp(24px, 5.3vw, 146px);
   --nav: clamp(78px, 10svh, 106px);
-  --serif: Fraunces, Georgia, serif;
+  --body-font: "Plus Jakarta Sans", Arial, sans-serif;
+  --heading-font: Nunito, var(--body-font);
   scrollbar-gutter: stable;
 }
 * {
@@ -46,10 +44,7 @@ body {
   margin: 0;
   background: var(--ink);
   color: var(--paper);
-  font:
-    1rem/1.5 DM,
-    Arial,
-    sans-serif;
+  font: 1rem/1.5 var(--body-font);
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -65,8 +60,14 @@ dd {
 h1,
 h2,
 h3 {
-  font: 400 clamp(3rem, 5.2vw, 8rem)/1.04 var(--serif);
+  font: 600 clamp(3rem, 5.2vw, 8rem)/1.04 var(--heading-font);
   letter-spacing: -0.045em;
+}
+h1 {
+  font-weight: 700;
+}
+h1 em {
+  font-weight: 600;
 }
 h3 {
   font-size: clamp(1.5rem, 2vw, 2.5rem);
@@ -147,7 +148,7 @@ footer {
 .nav {
   height: var(--nav);
   border-bottom: 1px solid #ffffff47;
-  font-weight: bold;
+  font-weight: 500;
   font-size: clamp(1rem, 1.15vw, 1.25rem);
 }
 .brand {
@@ -199,7 +200,7 @@ footer a:hover:not(.brand),
   min-height: clamp(50px, 3.85vw, 68px);
   border-radius: 100px;
   font-size: clamp(1rem, 1.18vw, 1.3rem);
-  font-weight: 700;
+  font-weight: 600;
   text-shadow: none;
   transition:
     background 0.2s,
@@ -365,7 +366,7 @@ footer a:hover:not(.brand),
   gap: 15px;
   text-align: right;
   text-shadow: 0 1px 8px #021521;
-  font-weight: bold;
+  font-weight: 500;
   position: relative;
   z-index: 1;
 }
@@ -431,7 +432,7 @@ footer a:hover:not(.brand),
 }
 .filters button {
   min-height: 44px;
-  font-weight: bold;
+  font-weight: 600;
   padding: 0 1.35em;
   border-radius: 30px;
   transition: background 0.18s;
@@ -564,7 +565,7 @@ footer a:hover:not(.brand),
   border-bottom: 1px solid var(--line);
 }
 .dates button span:nth-child(2) {
-  font: 400 clamp(1.35rem, 1.8vw, 2.45rem)/1.1 var(--serif);
+  font: 600 clamp(1.35rem, 1.8vw, 2.45rem)/1.1 var(--heading-font);
   letter-spacing: -0.024em;
 }
 .dates button span:last-child {
@@ -716,7 +717,7 @@ footer a:hover:not(.brand),
   color: #bcf9e8;
 }
 .destination .name {
-  font: 400 clamp(2rem, 2.65vw, 4.2rem)/1.06 var(--serif);
+  font: 600 clamp(2rem, 2.65vw, 4.2rem)/1.06 var(--heading-font);
   letter-spacing: -0.04em;
   display: block;
   margin-top: 10px;
@@ -833,7 +834,7 @@ footer a:hover:not(.brand),
 }
 .footnote a {
   color: var(--mint);
-  font-weight: bold;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -862,7 +863,7 @@ footer a:hover:not(.brand),
   padding-block: 12px 6px;
   margin-top: 1em;
   border-bottom: 1px solid;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--accent);
 }
 .person:last-child {
@@ -914,6 +915,7 @@ footer a:hover:not(.brand),
 }
 footer {
   gap: 3vw;
+  font-weight: 500;
   margin: 0 var(--gutter);
   padding: 34px 0;
   border-top: 1px solid var(--line);
@@ -960,7 +962,7 @@ dialog article {
   width: 44px;
   height: 44px;
   background: var(--ink);
-  font: 2rem/1 DM;
+  font: 2rem/1 var(--body-font);
   z-index: 1;
 }
 .cover {
@@ -1036,7 +1038,7 @@ dt {
   padding: 0 1.3em;
 }
 .actions a:last-child {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 /* Compact layouts */

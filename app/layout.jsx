@@ -13,14 +13,23 @@ export default function Layout({ children }) {
       <head>
         <link
           rel="preload"
-          href="/fonts/Fraunces_400Regular.ttf"
+          href="/fonts/Nunito-Variable.woff2"
           as="font"
+          type="font/woff2"
           crossOrigin="anonymous"
         />
         <link
           rel="preload"
-          href="/fonts/Fraunces_400Regular_Italic.ttf"
+          href="/fonts/PlusJakartaSans-Variable.woff2"
           as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/fonts/Nunito-SemiBoldItalic.woff2"
+          as="font"
+          type="font/woff2"
           crossOrigin="anonymous"
         />
       </head>

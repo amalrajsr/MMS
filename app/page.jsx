@@ -144,7 +144,7 @@ function Descent({ show }) {
               <br />
               <em>meets sea.</em>
             </h1>
-            <p>Small-group treks, sailing voyages and weekend escapes.</p>
+            <p>Small-group expeditions and custom journeys for travellers who want real adventure and real nature from Himalayan passes to Andaman tides.</p>
             <a className="pill" href="#trips">
               Explore trips <span aria-hidden="true">↗</span>
             </a>
