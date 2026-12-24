@@ -962,7 +962,8 @@ dialog article {
   width: 44px;
   height: 44px;
   background: var(--ink);
-  font: 2rem/1 var(--body-font);
+  display: grid;
+  place-items: center;
   z-index: 1;
 }
 .cover {

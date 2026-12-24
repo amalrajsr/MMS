@@ -171,7 +171,7 @@ function Descent({ show }) {
               </h2>
               <p>{w.copy}</p>
               <button className="pill" onClick={() => show(trips[i])}>
-                Explore {w.name} <span aria-hidden="true">↗</span>
+                Explore {w.shortName ?? w.name} <span aria-hidden="true">↗</span>
               </button>
             </div>
           </div>
