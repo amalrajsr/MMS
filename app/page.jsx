@@ -302,7 +302,6 @@ export default function Page() {
       </main>
       <footer>
         <Mark />
-        <span>Independent concept · Illustrative AI travel imagery</span>
         <a href="#trips">Plan a trip</a>
         <a href="#summit">Back to top ↑</a>
       </footer>
