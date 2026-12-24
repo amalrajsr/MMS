@@ -410,7 +410,7 @@ function Founders() {
             <em>and a mountaineer.</em>
           </h2>
           <p>
-            Amrutha was an architect. Nishitha was a civil engineer. Two friends
+            Amrutha was an architect. Nishitha was a civil engineer. Two sisters
             who loved different kinds of adventure decided to build a travel
             company together.
           </p>
