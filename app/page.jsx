@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { markJourney } from "./metrics";
 import { trips, base, image } from "./adventures";
-import { startJourney, views, waypoints } from "./journey";
+import { startJourney } from "./journey";
+import { views, waypoints } from "./timeline.mjs";
+import { Finder, Departures, TripDialog } from "./planning";
 
 function Mark() {
   return (
@@ -18,13 +21,18 @@ function Mark() {
     </a>
   );
 }
+
 function Header() {
   const [open, setOpen] = useState(false);
+  const toggle = useRef(null);
   useEffect(() => {
     if (!open) return;
-    const close = (e) => {
-      if (e.key === "Escape" || e.type === "scroll") setOpen(false);
-    };
+    function close(e) {
+      if (e.key === "Escape") {
+        toggle.current.focus();
+        setOpen(false);
+      } else if (e.type === "scroll") setOpen(false);
+    }
     window.addEventListener("keydown", close);
     window.addEventListener("scroll", close, { passive: true });
     return () => {
@@ -44,16 +52,8 @@ function Header() {
         <a className="quick" href="#trips">
           Trips
         </a>
-        <nav aria-label="Main" id="navmenu">
-          <a href="#trips">Trips</a>
-          <a href={base + "/calendar"}>Calendar</a>
-          <a href="#story">Our story</a>
-          <a className="mobile-plan" href={base + "/contact"}>Plan a trip</a>
-        </nav>
-        <a className="plan" href={base + "/contact"}>
-          Plan a trip
-        </a>
         <button
+          ref={toggle}
           className="burger"
           aria-expanded={open}
           aria-controls="navmenu"
@@ -63,91 +63,53 @@ function Header() {
           <i />
           <i />
         </button>
+        <nav aria-label="Main" id="navmenu">
+          <a href="#trips">Trips</a>
+          <a href="#departures">Departures</a>
+          <a href="#story">Our story</a>
+          <a className="plan" href="#trips">
+            Plan a trip <span aria-hidden="true">↗</span>
+          </a>
+        </nav>
       </div>
     </header>
   );
 }
 
-const frames = [
-  {
-    view: 0,
-    title: "Where mountain",
-    em: "meets sea.",
-    copy: "Small-group treks, sailing voyages and weekend escapes.",
-  },
-  {
-    view: 0,
-    title: "Some views",
-    em: "have to be earned.",
-    copy: "Follow the Modi Khola valley through Gurung villages. At base camp, wake before dawn to watch the first light reach Annapurna.",
-  },
-  {
-    view: 0,
-    kicker: "The trek  /  Nepal",
-    title: "Annapurna Base Camp",
-    photo: "village",
-    caption: "Ghandruk",
-    copy: "The first night on the trail takes you to Ghandruk, a Gurung village above the valley.",
-    button: "Discover Annapurna",
-    trip: 0,
-  },
-  {
-    view: 2,
-    title: "Follow",
-    em: "the roots.",
-    copy: "In Padu, the bridge under your feet is alive. Walk across on roots woven together above the stream.",
-  },
-  {
-    view: 2,
-    kicker: "Six days in Meghalaya",
-    title: "From the forest",
-    em: "to the falls.",
-    photo: "falls",
-    caption: "Waterfall trail",
-    copy: "Follow the trail to Phe Phe Falls. Then look down through the trees at Wei Sawdong and count the three tiers of water.",
-    button: "Explore Meghalaya",
-    trip: 1,
-  },
-  {
-    view: 4,
-    title: "Home for",
-    em: "four days.",
-    copy: "Set out from Phuket with five to eight travellers. Sleep aboard a 40-foot catamaran and wake up at anchor.",
-  },
-  {
-    view: 5,
-    title: "Your turn",
-    em: "at the helm.",
-    copy: "Feel the wind catch the sail. With your skipper beside you, try steering the yacht yourself.",
-  },
-  {
-    view: 5,
-    kicker: "Phuket  /  Day three",
-    title: "Trade the wheel",
-    em: "for a paddle.",
-    photo: "kayaking",
-    caption: "By kayak",
-    copy: "Leave the yacht at anchor. Paddle into a limestone cave and out into a quiet lagoon in Phang Nga Bay.",
-    button: "Discover Phuket sailing",
-    trip: 2,
-  },
-  {
-    view: 7,
-    title: "One breath",
-    em: "at a time.",
-    copy: "There’s a moment on your first dive when you stop watching the bubbles and notice the fish all around you.",
-  },
-  {
-    view: 7,
-    kicker: "Andaman Islands  /  7 days",
-    title: "Your first dive",
-    photo: "training",
-    caption: "Dive training",
-    copy: "No diving experience needed. Practise in confined water before heading out to the reef. You’ll need to be able to swim and float.",
-    button: "Explore scuba diving",
-    trip: 3,
-  },
+const symbols = [
+  "M1 19 10 4l9 15H1Zm12-10 3-3 7 13h-4M7 10l3 2 3-2",
+  "M12 2 6 10h3l-5 7h16l-5-7h3L12 2Zm0 15v5",
+  "M12 2v13H3L12 2Zm3 4 6 9h-6V6ZM2 18h20l-4 3H6l-4-3Z",
+  "M2 7q2.5-3 5 0t5 0 5 0 5 0M2 12q2.5-3 5 0t5 0 5 0 5 0M2 17q2.5-3 5 0t5 0 5 0 5 0",
 ];
+
+function ChapterControls() {
+  return (
+    <>
+      <div className="route" role="group" aria-label="Journey chapters">
+        {waypoints.map((w, i) => (
+          <button
+            key={w.name}
+            className="stop"
+            data-point={i}
+            aria-label={w.name + ", " + w.altitude}
+          >
+            <span>
+              {w.name}
+              <small>{w.altitude}</small>
+            </span>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d={symbols[i]} />
+            </svg>
+          </button>
+        ))}
+      </div>
+      <button className="descend" data-point="0">
+        Scroll to descend <span aria-hidden="true">↓</span>
+      </button>
+    </>
+  );
+}
 
 function Descent({ show }) {
   const root = useRef(null);
@@ -156,121 +118,123 @@ function Descent({ show }) {
     <section id="summit" aria-label="From summit to sea" ref={root}>
       <div className="stage">
         <div className="scenery" aria-hidden="true">
-          {views.map(({ name, focus }, i) => (
+          {views.map(({ name, focus, origin }, i) => (
             <div
-              className={"view " + name}
+              className={`view ${name} ${[3, 4, 6, 7].includes(i) ? "rise" : ""}`}
               key={name}
-              style={{ "--focus": focus, "--origin": views[i].origin }}
+              style={{ "--focus": focus, "--origin": origin }}
             >
               <img
-                src={image(name)}
-                fetchPriority={i === 0 ? "high" : "low"}
+                src={i === 0 ? image(name) : undefined}
+                data-src={image(name)}
+                fetchPriority={i === 0 ? "high" : "auto"}
                 alt=""
                 draggable="false"
               />
             </div>
           ))}
-          <div className="haze" />
-          <div className="sail" />
-          <div className="shadow" />
-          <div className="deep" />
         </div>
-        {frames.map((f, i) => {
-          const Title = i === 0 ? "h1" : "h2";
-          return (
-            <div
-              key={f.title}
-              className={
-                "beat " + (f.photo ? "detail" : "") + (i === 0 ? " intro" : "")
-              }
-              style={{
-                "--accent": views[f.view].color,
-                "--still": "url(" + image(views[f.view].name) + ")",
-                "--focus": views[f.view].focus,
-              }}
-            >
-              <div className="copy">
-                {f.kicker && <small>{f.kicker}</small>}
-                <Title>
-                  {f.title}
-                  {f.em && (
-                    <>
-                      <br />
-                      <em>{f.em}</em>
-                    </>
-                  )}
-                </Title>
-                {i === 2 && (
-                  <dl className="facts">
-                    {[
-                      ["Base camp", "4,130 m"],
-                      ["Trip length", "10 days"],
-                      ["Country", "Nepal"],
-                    ].map(([k, v]) => (
-                      <div key={k}>
-                        <dt>{k}</dt>
-                        <dd>{v}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-                {i === 9 && <strong>PADI Open Water Diver course</strong>}
-                {f.photo ? (
-                  <div className="moment">
-                    <figure>
-                      <img src={image(f.photo)} alt="" fetchPriority="low" />
-                      <figcaption>{f.caption}</figcaption>
-                    </figure>
-                    <p>{f.copy}</p>
-                    <button
-                      className="pill"
-                      onClick={() => show(trips[f.trip])}
-                    >
-                      {f.button}
-                    </button>
-                  </div>
-                ) : (
-                  <p>{f.copy}</p>
-                )}
-                {i === 0 && (
-                  <a className="pill" href="#trips">
-                    Explore trips
-                  </a>
-                )}
-              </div>
-            </div>
-          );
-        })}
-        {waypoints.map(({ label, info, view }) => (
+        <div
+          className="beat intro"
+          style={{ "--still": "url(" + image("annapurna") + ")" }}
+        >
+          <div className="copy">
+            <h1>
+              Where mountain
+              <br />
+              <em>meets sea.</em>
+            </h1>
+            <p>Small-group treks, sailing voyages and weekend escapes.</p>
+            <a className="pill" href="#trips">
+              Explore trips <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+        {waypoints.map((w, i) => (
           <div
-            key={label}
-            className="location"
-            style={{ "--accent": views[view].color }}
+            className="beat"
+            key={w.name}
+            style={{
+              "--accent": w.color,
+              "--still": "url(" + image(views[w.view].name) + ")",
+              "--focus": views[w.view].focus,
+            }}
           >
-            {label}
-            <span>{info}</span>
+            <div className="copy">
+              <small>
+                {trips[i].area} &nbsp; / &nbsp; {trips[i].days}
+              </small>
+              <h2>
+                {w.title}
+                <br />
+                <em>{w.em}</em>
+              </h2>
+              <p>{w.copy}</p>
+              <button className="pill" onClick={() => show(trips[i])}>
+                Explore {w.name} <span aria-hidden="true">↗</span>
+              </button>
+            </div>
           </div>
         ))}
-        <a className="descend" aria-label="Scroll to descend" href="#trail">
-          Scroll to descend
-          <span />
-        </a>
+        <ChapterControls />
       </div>
-      <div id="trail" aria-hidden="true" />
     </section>
   );
 }
-function Why() {
+
+function Founders() {
+  return (
+    <section id="story" className="chapter">
+      <div className="bio">
+        <small>Our founders</small>
+        <h2>
+          A yacht skipper
+          <br />
+          <em>and a mountaineer.</em>
+        </h2>
+        <p>
+          Amrutha was an architect. Nishitha was a civil engineer. Two sisters
+          who loved different kinds of adventure decided to build a travel
+          company together.
+        </p>
+        <a className="text-link" href={base + "/about"}>
+          Read their story ↗
+        </a>
+      </div>
+      {[
+        [
+          "amrutha",
+          "Amrutha Jayachandran",
+          "Yacht skipper",
+          "Amrutha has sailed over 4,000 nautical miles. On board, she teaches guests to read the wind and trim the sails.",
+        ],
+        [
+          "nishitha",
+          "Nishitha C Poduval",
+          "Mountaineer",
+          "Nishitha draws on five years of Himalayan trekking to plan routes that give groups time to adjust to altitude.",
+        ],
+      ].map(([id, name, role, bio]) => (
+        <article className="person" key={id}>
+          <img alt={name} src={image(id)} loading="lazy" />
+          <small>{role} &nbsp; / &nbsp; Co-founder</small>
+          <h3>{name}</h3>
+          <p>{bio}</p>
+        </article>
+      ))}
+    </section>
+  );
+}
+
+function Crew() {
   return (
     <section id="why" className="chapter">
-      <div className="crew">
-        <img
-          src={image("crew")}
-          alt="A group sharing tea on deck at sunset"
-          loading="lazy"
-        />
-      </div>
-      <div className="reveal">
+      <img
+        src={'/images/crew1.jpg'}
+        alt="A group sharing tea on deck at sunset"
+        loading="lazy"
+      />
+      <div>
         <small>Why Mountain Meets Sea?</small>
         <h2>
           Part of the <em>crew.</em>
@@ -286,7 +250,7 @@ function Why() {
           ],
           [
             "A skill to take home",
-            "Read the wind and trim a sail, or learn to dive in the Andamans. You get a turn, too.",
+            "Read the wind, trim a sail or learn to dive in the Andamans. You get a turn, too.",
           ],
         ].map(([title, copy]) => (
           <div key={title} className="reason">
@@ -294,173 +258,35 @@ function Why() {
             <p>{copy}</p>
           </div>
         ))}
+        <a className="pill" href={base + "/contact"}>
+          Talk to the team ↗
+        </a>
       </div>
-    </section>
-  );
-}
-
-function Finder({ show }) {
-  const [filter, setFilter] = useState("All"),
-    [current, setCurrent] = useState(trips[2]),
-    [expanded, setExpanded] = useState(false);
-  const selection =
-    filter === "All"
-      ? expanded
-        ? trips
-        : trips.slice(0, 5)
-      : trips.filter((t) => t.category === filter);
-  function choose(s) {
-    setFilter(s);
-    setCurrent(s === "All" ? trips[2] : trips.find((t) => t.category === s));
-  }
-  return (
-    <section id="trips" className="chapter" tabIndex={-1}>
-      <div className="finder-head reveal">
-        <h2>Where to next?</h2>
-        <div className="filters" role="group" aria-label="Trip type">
-          {["All", "Land", "Sea", "Weekend"].map((s) => (
-            <button
-              key={s}
-              aria-pressed={filter === s}
-              onClick={() => choose(s)}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="finder reveal">
-        <button
-          className="preview"
-          aria-label={"View " + current.name}
-          onClick={() => show(current)}
-        >
-          {trips.map((t) => (
-            <img
-              key={t.id}
-              src={image(t.id)}
-              alt=""
-              data-active={t === current}
-              loading="lazy"
-            />
-          ))}
-          <span className="legend">
-            <small>
-              {current.area} / {current.days}
-            </small>
-            {current.name}
-          </span>
-        </button>
-        <div className="list">
-          <div id="results">
-            {selection.map((t) => (
-              <button
-                key={t.id}
-                className={"row " + (t === current ? "selected" : "")}
-                aria-haspopup="dialog"
-                onMouseEnter={() => setCurrent(t)}
-                onFocus={() => setCurrent(t)}
-                onClick={() => {
-                  setCurrent(t);
-                  show(t);
-                }}
-              >
-                <span>{t.name}</span>
-                <small>{t.category}</small>
-                <span>{t.days}</span>
-                <i aria-hidden="true">+</i>
-              </button>
-            ))}
-          </div>
-          <div className="all-links">
-            <button
-              aria-controls="results"
-              aria-expanded={expanded && filter === "All"}
-              onClick={() => {
-                if (expanded && filter === "All") {
-                  setExpanded(false);
-                  setCurrent(trips[2]);
-                } else {
-                  setExpanded(true);
-                  choose("All");
-                }
-              }}
-            >
-              {expanded && filter === "All"
-                ? "Featured adventures"
-                : "All adventures"}
-            </button>
-            <a href={base + "/calendar"}>Departure calendar</a>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Founders() {
-  return (
-    <section id="story" className="chapter">
-      <div className="founders">
-        <div className="bio reveal">
-          <small>Our founders</small>
-          <h2>
-            A yacht skipper
-            <br />
-            <em>and a mountaineer.</em>
-          </h2>
-          <p>
-            Amrutha was an architect. Nishitha was a civil engineer. Two sisters
-            who loved different kinds of adventure decided to build a travel
-            company together.
-          </p>
-          <a className="pill" href={base + "/about"}>
-            Read their story
-          </a>
-        </div>
-        {[
-          [
-            "amrutha",
-            "Amrutha Jayachandran",
-            "Yacht Skipper",
-            "Amrutha has sailed over 4,000 nautical miles. On board, she teaches guests to read the wind and trim the sails.",
-          ],
-          [
-            "nishitha",
-            "Nishitha C Poduval",
-            "Mountaineer",
-            "Nishitha draws on five years of Himalayan trekking to plan routes that give groups time to adjust to altitude.",
-          ],
-        ].map(([id, n, r, b]) => (
-          <article className="person reveal" key={id}>
-            <div>
-              <img alt={n} src={image(id)} loading="lazy" />
-            </div>
-            <h3>{n}</h3>
-            <strong>
-              {r} <span>/</span> Co-Founder
-            </strong>
-            <p>{b}</p>
-          </article>
-        ))}
-      </div>
-      <footer>
-        <Mark />
-        <span>Independent concept · Illustrative AI travel imagery</span>
-        <a href={base + "/contact"}>Plan a trip</a>
-        <a href="#summit">Back to top</a>
-      </footer>
     </section>
   );
 }
 
 export default function Page() {
-  const [trip, setTrip] = useState(null),
-    dialog = useRef(null);
-  const show = (t) => {
-    setTrip(t);
-    if (!dialog.current.open) dialog.current.showModal();
-  };
+  const [selection, setSelection] = useState(null);
+  const [today, setToday] = useState(null);
+  useEffect(() => {
+    const refresh = () =>
+      setToday(
+        new Date().toLocaleDateString("sv-SE", {
+          timeZone: "Asia/Kolkata",
+        }),
+      );
+    refresh();
+    window.addEventListener("pageshow", refresh);
+    return () => window.removeEventListener("pageshow", refresh);
+  }, []);
+  function show(trip, date) {
+    markJourney("trip-open", {
+      trip: trip.id,
+      source: date ? "departures" : "discovery",
+    });
+    setSelection({ trip, date });
+  }
   return (
     <>
       <a className="skip" href="#trips">
@@ -469,43 +295,24 @@ export default function Page() {
       <Header />
       <main>
         <Descent show={show} />
-        <Why />
         <Finder show={show} />
+        <Departures today={today} show={show} />
         <Founders />
+        <Crew />
       </main>
-      <dialog
-        ref={dialog}
-        aria-labelledby="trip-name"
-        onClose={() => setTrip(null)}
-        onClick={(e) => {
-          if (e.target === dialog.current) e.currentTarget.close();
-        }}
-      >
-        <article>
-          <button
-            className="close"
-            aria-label="Close trip"
-            onClick={() => dialog.current.close()}
-          >
-            ×
-          </button>
-          {trip && (
-            <>
-              <img src={image(trip.id)} alt="" />
-              <div>
-                <small>
-                  {trip.area} · {trip.days}
-                </small>
-                <h2 id="trip-name">{trip.name}</h2>
-                <p>{trip.description}</p>
-                <a className="pill" href={base + "/trip/" + trip.path}>
-                  Itinerary, dates &amp; prices
-                </a>
-              </div>
-            </>
-          )}
-        </article>
-      </dialog>
+      <footer>
+        <Mark />
+        <span>Independent concept · Illustrative AI travel imagery</span>
+        <a href="#trips">Plan a trip</a>
+        <a href="#summit">Back to top ↑</a>
+      </footer>
+      {selection && (
+        <TripDialog
+          {...selection}
+          today={today}
+          close={() => setSelection(null)}
+        />
+      )}
     </>
   );
 }

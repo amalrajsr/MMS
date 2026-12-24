@@ -5,6 +5,7 @@ import {
   views,
   waypoints,
   camera,
+  chapterAt,
   visibility,
   end,
 } from "../app/timeline.mjs";
@@ -14,14 +15,14 @@ function sample(p) {
   return { pictures, visible };
 }
 test("the storyboard keyframes remain readable and each has its destination", () => {
-  const positions = [0, 7, 14, 28, 36, 50, 57, 64, 79, 87];
-  for (const [i, p] of positions.entries()) {
-    assert.equal(sample(p).visible[i], 1);
-    assert.equal(
-      waypoints.filter((w) => visibility(p, w.span).alpha === 1).length,
-      1,
-    );
+  assert.equal(sample(0).visible[0], 1);
+  assert.equal(waypoints.length, 4);
+  for (const [i, w] of waypoints.entries()) {
+    assert.equal(sample(w.target).visible[i + 1], 1);
+    assert.equal(chapterAt(w.target), i);
+    assert.equal(camera(w.target, w.view).enter, 1);
   }
+  assert.equal(sample(end).visible.at(-1), 1);
   for (const p of [21, 44, 72])
     assert.ok(sample(p).visible.every((x) => x === 0));
 });

@@ -1,30 +1,21 @@
-# Mountain Meets Sea • Homepage V3
+# Mountain Meets Sea
 
-An independent Next.js pitch concept. This project is a static export. Live itineraries, calendars and enquiries open on the company website.
+An independent Next.js homepage and enquiry prototype. The static export runs without an API, account or payment service.
 
 ## Run and test
 
-Use Node.js 22 or 24 and npm. In the directory containing package.json, run
+Use Node.js 22.12+ or 24. In the project directory run `npm ci`, then `npm run dev`. Open [localhost on port 3000](http://localhost:3000). Run `node --test scripts/*.test.mjs` for the story, filter and enquiry checks. Run `npm run build` to export to `out/` and serve that directory at the domain root.
 
-```sh
-npm ci
-npm run dev
-```
+## Demo
 
-Visit [localhost on port 3000](http://localhost:3000). Run `node --test scripts/timeline.test.mjs` to check the scroll timeline. Run `npm run build` to export the production site to `out/`. Serve that directory at the domain root.
+1. Scroll from Annapurna to the reef or select a chapter icon. Reduced motion and very short windows use a linear layout.
+2. Select **Explore trips** to bypass the story. Choose **Sea** and **4–7 days**. Open Phuket sailing to compare the trip details and available date options. Escape closes the dialog.
+3. In **Departures**, choose a month and open a listed departure. The date is preselected. **Enquire** opens the company contact page with trip and date query parameters. The site does not place a reservation, send a message or process a payment.
+4. Show the founders and the crew section to introduce the people behind the trips.
 
-## Interaction
+## Maintaining the concept
 
-Scroll vertically to move in either direction. The camera and text share one position. There is no automatic playback, scroll snapping, audio, or 3D viewer. Trips skips the descent. The finder starts with five featured experiences and All adventures reveals all eight. Selecting a destination opens a dialog. Escape closes it.
-
-Reduced motion and especially short screens use a linear layout with the same stories and links. The footer links back to the summit.
-
-## Editing
-
-- `app/timeline.mjs` contains image focus points, camera paths, the text intervals and location labels. The numbered positions are units of vertical travel. They do not correspond to elapsed seconds.
-- `app/journey.js` applies those values to the page on scroll and resize.
-- `app/page.jsx` contains the storytelling copy, trip filters, profiles and navigation.
-- `app/adventures.js` holds summaries and outgoing itinerary URLs. Confirm all trip details with the company before public use.
-- `app/globals.css` controls responsive typography, the masks and visual layout.
-- `public/images/` includes the supplied logo and founder portraits and illustrative, AI-generated travel images from the storyboard. The featured trips are separate itineraries. Coordinates are approximate. Confirm usage rights before public use.
-- `public/fonts/` includes Fraunces, DM Sans and DM Mono with their licenses.
+- `app/timeline.mjs` defines camera positions, captions and destinations. `app/journey.js` renders only the active scenes, queues nearby images and handles motion preferences.
+- `app/adventures.js` contains the eight sample trips. Levels and group sizes come from the [trip collection](https://mountainmeetssea.com/). Starting prices and selected dates reflect the [departure calendar](https://mountainmeetssea.com/calendar) and trip pages as reviewed on 24 December 2026. Where dates differed, the sample uses overlapping dates. Past dates drop off using India time. Refresh the snapshot before presenting and confirm details with the operator. The company controls the external form and availability.
+- `app/metrics.js` keeps the most recent chapter choice, filter change, trip open, dialog readiness and enquiry link click in the browser Performance timeline. Inspect with `performance.getEntriesByType("mark").filter(m => m.name.startsWith("mms:"))`. No analytics data leaves the prototype. An enquiry link click does not verify form completion.
+- `public/images/` contains the supplied logo, founder portraits and illustrative AI travel imagery. Replace illustrations with approved trip photographs and confirm usage rights before public use. Font licences are under `public/fonts/`.

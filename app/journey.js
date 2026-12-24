@@ -1,3 +1,4 @@
+import { markJourney } from "./metrics";
 import {
   views,
   beats,
@@ -7,158 +8,156 @@ import {
   ease,
   visibility,
   end,
+  chapterAt,
 } from "./timeline.mjs";
-export { views, waypoints };
-function show(node, visible) {
-  if (node.hidden === visible) node.hidden = !visible;
-}
-function paintText(node, p, span, move) {
-  const { alpha, offset } = visibility(p, span);
-  show(node, alpha > 0);
-  const inert = alpha < 0.35;
-  if (node.inert !== inert) node.inert = inert;
-  if (alpha === 0) return;
-  node.style.opacity = alpha;
-  if (move) node.style.transform = "translate3d(0," + offset + "px,0)";
-}
 
 export function startJourney(root) {
-  const stage = root.querySelector(".stage"),
-    header = document.querySelector("header");
-  const scene = [...stage.querySelectorAll(".view")];
+  const stage = root.querySelector(".stage");
+  const header = document.querySelector("header");
+  const scenes = [...stage.querySelectorAll(".view")];
   const text = [...stage.querySelectorAll(".beat")];
-  const loc = [...stage.querySelectorAll(".location")];
-  const details = text.map((el) => [
-    ...el.querySelectorAll(
-      ".facts>div, .moment figure, .moment p, .moment button",
-    ),
-  ]);
-  const [fog, sail, shadow, deep, descend] = [
-    ".haze",
-    ".sail",
-    ".shadow",
-    ".deep",
-    ".descend",
-  ].map((k) => stage.querySelector(k));
-  const below = [...document.querySelectorAll(".reveal")];
+  const stops = [...stage.querySelectorAll(".stop")];
+  const hint = stage.querySelector(".descend");
+  const route = stage.querySelector(".route");
   const still = matchMedia(
     "(prefers-reduced-motion: reduce), (max-height: 500px), (max-width: 359px) and (max-height: 660px)",
   );
   const fine = matchMedia("(pointer:fine)");
-  let travel = 1,
+  let travel,
     frame = 0,
-    progress = null,
+    progress,
     stamp = 0,
-    dirty = true;
-  function draw(p) {
-    scene.forEach((el, i) => {
-      const cam = camera(p, i);
-      show(el, !!cam);
-      if (!cam) return;
-      const { enter, scale } = cam;
-      el.firstElementChild.style.transform = "scale(" + scale + ")";
-      // The river, wake and waterline enter from below through a feathered mask.
-      if (i === 3 || i === 4 || i === 7) {
-        el.style.maskPosition = "50% " + enter * 100 + "%";
-      } else if (i === 5) {
-        // Track the sail's leading edge as it passes over the wheel.
-        el.style.maskPosition = enter * 100 + "% 50%";
-      } else el.style.opacity = enter;
-    });
-    const vapor = ease(16, 20, p) * (1 - ease(21, 26, p));
-    fog.style.opacity = 0.46 * vapor;
-    const sweep = ease(51, 57, p);
-    show(sail, sweep > 0 && sweep < 1);
-    sail.style.transform =
-      "translate3d(" + (116 - sweep * 232) + "vw,0,0) skewX(17deg)";
-    sail.style.opacity = ease(0, 0.29, sweep) * (1 - ease(0.71, 1, sweep));
-    deep.style.opacity = ease(89.7, end, p);
-    text.forEach((el, i) => {
-      paintText(el, p, beats[i], true);
-      if (el.hidden) return;
-      details[i].forEach((child, k) => {
-        const a = beats[i][0] + 0.26 + k * 0.22;
-        const amount = ease(a, a + 1.45, p);
-        child.style.opacity = amount;
-        child.style.transform = "translate3d(0," + (1 - amount) * 22 + "px,0)";
-        if (child.tagName === "BUTTON") {
-          const disabled = amount < 0.52;
-          if (child.disabled !== disabled) child.disabled = disabled;
-        }
-      });
-    });
-    let density = 0;
-    loc.forEach((el, i) => {
-      paintText(el, p, waypoints[i].span, false);
-      density = Math.max(density, visibility(p, waypoints[i].span).alpha);
-    });
-    shadow.style.opacity = 0.14 + density * 0.86;
-    paintText(descend, p, beats[0], false);
+    active = 0,
+    linear,
+    repaint = true;
+
+  const mist = stage.querySelector(".mist");
+  const reef = stage.querySelector(".andaman");
+  function load(i) {
+    const img = scenes[i].firstElementChild;
+    if (!img.hasAttribute("src")) img.src = img.dataset.src;
+    return img;
   }
+
+  function paintScene(p) {
+    // Start the next transition before it enters the viewport. Keep the
+    // last painted scene while a fast jump waits for its destination.
+    let ready = false;
+    for (const [i, view] of views.entries()) {
+      if (view.from > p + 13 || view.to < p - 5) continue;
+      const img = load(i);
+      if (camera(p, i)?.enter === 1 && img.naturalWidth) ready = true;
+    }
+    if (!ready) return;
+    scenes.forEach((el, i) => {
+      const cam = camera(p, i);
+      const img = el.firstElementChild;
+      el.hidden = !cam || !img.naturalWidth;
+      if (el.hidden) return;
+      const { enter, scale } = cam;
+      img.style.transform = "scale(" + scale + ")";
+      if (el.classList.contains("rise")) {
+        el.style.maskPosition = "50% " + enter * 100 + "%";
+      } else {
+        el.style.opacity = enter;
+      }
+    });
+  }
+
+  function draw(p) {
+    paintScene(p);
+    const current = chapterAt(p);
+    if (current !== active || repaint) {
+      active = current;
+      stage.style.setProperty("--accent", waypoints[active].color);
+      stops.forEach((el, i) => {
+        if (i === active) el.setAttribute("aria-current", "step");
+        else el.removeAttribute("aria-current");
+      });
+    }
+    const start = waypoints[active].start;
+    const finish = waypoints[active + 1]?.start ?? end;
+    route.style.setProperty(
+      "--progress",
+      (active + (p - start) / (finish - start)) / waypoints.length,
+    );
+    mist.style.setProperty("--drift", ease(16, 27, p));
+    reef.style.setProperty("--light", ease(73, end, p));
+    text.forEach((el, i) => {
+      const { alpha, offset } = visibility(p, beats[i]);
+      el.hidden = alpha === 0;
+      el.inert = alpha < 0.35;
+      if (alpha === 0) return;
+      el.style.opacity = alpha;
+      el.style.transform = "translate3d(0," + offset + "px,0)";
+    });
+    hint.hidden = p > 8;
+  }
+
   function queue() {
     if (!frame) frame = requestAnimationFrame(paint);
+  }
+  function invalidate() {
+    repaint = true;
+    queue();
   }
   function paint(time) {
     frame = 0;
     const top = root.getBoundingClientRect().top;
+    header.classList.toggle("solid", linear ? top < -40 : top < -travel + 30);
+    if (linear) return;
     const target = end * clamp(-top / travel);
-    const boxes =
-      top > -travel + innerHeight
-        ? []
-        : below.map((el) => el.getBoundingClientRect().top);
-    header.classList.toggle(
-      "solid",
-      still.matches ? top < -40 : top < -travel + 30,
-    );
-    if (still.matches) return;
-    // Light filtering for discrete mouse-wheel steps. Never round to a chapter.
+    if (!repaint && progress === target) return;
     const dt = Math.min(40, time - stamp);
     stamp = time;
     const direct =
-      !fine.matches ||
-      progress === null ||
-      Math.abs(target - progress) > 2.85 ||
-      dirty;
+      !fine.matches || progress == null || Math.abs(target - progress) > 5;
     const next = direct
       ? target
-      : target + (progress - target) * Math.exp(-dt / 42);
-    const previous = progress;
+      : target + (progress - target) * Math.exp(-dt / 40);
     progress = Math.abs(next - target) < 0.004 ? target : next;
-    if (previous !== progress || dirty) draw(progress);
-    dirty = false;
-    below.forEach((el, i) => {
-      // Use the outer element for layout reads, translate only its contents.
-      const a = boxes.length
-        ? ease(innerHeight * 1.04, innerHeight * 0.71, boxes[i])
-        : 0;
-      if (el.style.getPropertyValue("--reveal") !== String(a))
-        el.style.setProperty("--reveal", a);
-    });
+    draw(progress);
+    repaint = false;
     if (progress !== target) queue();
   }
   function measure() {
-    root.classList.toggle("linear", still.matches);
+    linear = still.matches;
+    root.classList.toggle("linear", linear);
     root.classList.add("ready");
-    if (still.matches) {
-      for (const el of [...text, ...details.flat()]) {
-        el.hidden = false;
-        el.inert = false;
+    if (linear) {
+      text.forEach((el) => {
+        el.hidden = el.inert = false;
         el.style.removeProperty("transform");
         el.style.removeProperty("opacity");
-        if (el.tagName === "BUTTON") el.disabled = false;
-      }
-      below.forEach((el) => el.style.setProperty("--reveal", 1));
+      });
     }
     travel = Math.max(1, root.offsetHeight - stage.offsetHeight);
     progress = null;
-    dirty = true;
-    queue();
+    invalidate();
+  }
+  function navigate(e) {
+    const btn = e.target.closest("button[data-point]");
+    if (!btn) return;
+    const { view, target, name } = waypoints[Number(btn.dataset.point)];
+    load(view);
+    markJourney("chapter-select", { chapter: name });
+    const y =
+      root.getBoundingClientRect().top + scrollY + (target / end) * travel;
+    // Avoid playing intervening chapters when someone chooses a distant stop.
+    const jump = Math.abs(y - scrollY) > innerHeight * 1.5;
+    window.scrollTo({ top: y, behavior: jump ? "instant" : "smooth" });
+    if (jump)
+      stage
+        .querySelector(".scenery")
+        .animate([{ opacity: 0.48 }, { opacity: 1 }], 320);
   }
   const events = [
     [window, "resize", measure],
     [window, "scroll", queue],
     [window, "pageshow", measure],
     [still, "change", measure],
+    [stage, "click", navigate],
+    ...scenes.map((el) => [el.firstElementChild, "load", invalidate]),
   ];
   events.forEach(([el, event, fn]) =>
     el.addEventListener(event, fn, { passive: true }),
